@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HalkSesi</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #1a9e6e;
+  --green-dark: #0f6e4d;
+  --green-light: #e6f7f1;
+  --bg: #f5f4f0;
+  --card: #ffffff;
+  --border: rgba(0,0,0,0.08);
+  --text: #1a1a18;
+  --muted: #6b6b65;
+  --faint: #a8a8a2;
+  --warn: #b85c00;
+  --warn-bg: #fff4e6;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+.layout { max-width: 600px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+.header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 2rem; }
+.logo { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+.logo em { color: var(--green); font-style: normal; }
+.tagline { font-size: 12px; color: var(--faint); letter-spacing: 0.04em; text-transform: uppercase; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 1.25rem; }
+.stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.stat-num { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; }
+.stat-label { font-size: 11px; color: var(--faint); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.04em; }
+.compose { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+.compose.locked { opacity: 0.55; pointer-events: none; }
+.compose textarea { width: 100%; min-height: 68px; resize: none; font-family: 'Inter', sans-serif; font-size: 15px; line-height: 1.6; border: none; outline: none; background: transparent; color: var(--text); }
+.compose textarea::placeholder { color: var(--faint); }
+.compose-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.hint { font-size: 12px; color: var(--faint); flex: 1; }
+.hint b { color: var(--muted); font-weight: 500; }
+.char-counter { font-size: 13px; font-weight: 500; color: var(--faint); min-width: 24px; text-align: right; }
+.char-counter.warn { color: var(--warn); }
+.char-counter.over { color: #c0392b; }
+.post-btn { background: var(--green); color: #fff; border: none; border-radius: 999px; padding: 8px 20px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.15s; }
+.post-btn:hover { background: var(--green-dark); }
+.post-btn:disabled { opacity: 0.45; cursor: default; }
+.limit-banner { background: var(--warn-bg); border: 1px solid rgba(184,92,0,0.2); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: var(--warn); margin-bottom: 1rem; display: none; }
+.controls { display: flex; align-items: center; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+.sort-btn { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; color: var(--muted); font-family: 'Inter', sans-serif; transition: all 0.12s; }
+.sort-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+.tag-pill { display: flex; align-items: center; gap: 5px; background: var(--green-light); border: 1px solid rgba(26,158,110,0.25); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--green); font-weight: 500; }
+.tag-pill .x { cursor: pointer; opacity: 0.6; font-size: 11px; }
+.tag-pill .x:hover { opacity: 1; }
+.trending { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1rem 1.25rem; margin-bottom: 1rem; display: none; }
+.trending-label { font-size: 11px; font-weight: 500; color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-chip { background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; color: var(--green); font-weight: 500; transition: background 0.12s; }
+.tag-chip:hover { background: var(--green-light); }
+.tag-chip .n { color: var(--faint); font-weight: 400; font-size: 11px; }
+.post { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1rem 1.25rem; margin-bottom: 8px; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.post-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+.post-info { flex: 1; }
+.post-name { font-size: 14px; font-weight: 500; }
+.post-time { font-size: 12px; color: var(--faint); }
+.post-body { font-size: 15px; line-height: 1.65; margin-bottom: 10px; word-break: break-word; }
+.post-body .htag { color: var(--green); font-weight: 500; cursor: pointer; }
+.post-body .htag:hover { text-decoration: underline; }
+.vote-btn { display: inline-flex; align-items: center; gap: 5px; background: none; border: 1px solid var(--border); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; color: var(--muted); font-family: 'Inter', sans-serif; transition: all 0.12s; }
+.vote-btn:hover { border-color: var(--green); color: var(--green); }
+.vote-btn.voted { background: var(--green-light); border-color: rgba(26,158,110,0.3); color: var(--green); font-weight: 500; }
+.empty { text-align: center; padding: 3rem 1rem; color: var(--faint); font-size: 14px; }
+.loading-state { text-align: center; padding: 2.5rem; color: var(--faint); font-size: 14px; }
+.toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: var(--text); color: #fff; border-radius: 999px; padding: 10px 20px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 999; white-space: nowrap; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <div class="header">
+    <div class="logo">halk<em>sesi</em></div>
+    <div class="tagline">günde 1 ses · 100 karakter</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="stat-num" id="sPost">—</div><div class="stat-label">paylaşım</div></div>
+    <div class="stat"><div class="stat-num" id="sTag">—</div><div class="stat-label">konu</div></div>
+    <div class="stat"><div class="stat-num" id="sVote">—</div><div class="stat-label">destek</div></div>
+  </div>
+  <div class="limit-banner" id="limitBanner">Bugün zaten paylaşım yaptın. Yarın tekrar sesini duyurabilirsin.</div>
+  <div class="compose" id="composeBox">
+    <textarea id="txt" maxlength="100" placeholder="Bugünkü isteğini yaz... #konu ekle" oninput="onType()"></textarea>
+    <div class="compose-bar">
+      <div class="hint"><b>#hashtag</b> zorunlu</div>
+      <span class="char-counter" id="charEl">100</span>
+      <button class="post-btn" id="postBtn" onclick="submit()">Paylaş</button>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="sort-btn active" id="btnVotes" onclick="setSort('votes')">▲ En çok oy</button>
+    <button class="sort-btn" id="btnNew" onclick="setSort('new')">✦ En yeni</button>
+    <div id="tagPill" style="display:none;" class="tag-pill">
+      <span id="tagPillText"></span>
+      <span class="x" onclick="clearTag()">✕</span>
+    </div>
+  </div>
+  <div class="trending" id="trendBox">
+    <div class="trending-label">Gündem</div>
+    <div class="tag-chips" id="tagChips"></div>
+  </div>
+  <div id="feed"><div class="loading-state">Yükleniyor...</div></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPA_URL = 'https://blmlpfugtrkgwpndlbra.supabase.co';
+const SUPA_KEY = 'sb_publishable_bOV1I1LrpXvMoNMbQVczxw_b3rtVLCb';
+const { createClient } = supabase;
+const db = createClient(SUPA_URL, SUPA_KEY);
+
+const VOTED_KEY = 'hs-voted';
+const POST_DATE = 'hs-postdate';
+let posts = [];
+let voted = new Set(JSON.parse(localStorage.getItem(VOTED_KEY)||'[]'));
+let sort = 'votes';
+let activeTag = null;
+
+function today(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+function postedToday(){ return localStorage.getItem(POST_DATE)===today(); }
+function markPosted(){ localStorage.setItem(POST_DATE,today()); }
+function saveVoted(){ localStorage.setItem(VOTED_KEY,JSON.stringify([...voted])); }
+
+function onType(){
+  const v=document.getElementById('txt').value;
+  const left=100-v.length;
+  const el=document.getElementById('charEl');
+  el.textContent=left;
+  el.className='char-counter'+(left<=0?' over':left<20?' warn':'');
+}
+
+function tags(text){ return [...new Set((text.match(/#[\wÇçĞğİıÖöŞşÜü]+/g)||[]).map(t=>t.toLowerCase()))]; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function ago(ts){
+  const s=(Date.now()-ts)/1000;
+  if(s<60) return 'az önce';
+  if(s<3600) return Math.floor(s/60)+' dk';
+  if(s<86400) return Math.floor(s/3600)+' sa';
+  if(s<604800) return Math.floor(s/86400)+' gün';
+  return new Date(ts).toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+}
+
+const avatarColors=[['#e6f0ff','#2563ab'],['#e6f7f1','#0f6e4d'],['#fef3e6','#b85c00'],['#f3e6ff','#6d28a0'],['#ffe6e6','#b91c1c']];
+function avatarStyle(id){ const [bg,color]=avatarColors[id.charCodeAt(0)%avatarColors.length]; return`background:${bg};color:${color};`; }
+function initials(name){ if(!name||!name.trim()) return '?'; const w=name.trim().split(' '); return(w[0][0]+(w[1]?w[1][0]:'')).toUpperCase(); }
+
+function setSort(mode){
+  sort=mode;
+  document.getElementById('btnVotes').className='sort-btn'+(mode==='votes'?' active':'');
+  document.getElementById('btnNew').className='sort-btn'+(mode==='new'?' active':'');
+  render();
+}
+function filterTag(tag){
+  activeTag=tag;
+  document.getElementById('tagPill').style.display='flex';
+  document.getElementById('tagPillText').textContent=tag;
+  render();
+}
+function clearTag(){
+  activeTag=null;
+  document.getElementById('tagPill').style.display='none';
+  render();
+}
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),2400);
+}
+function checkLimit(){
+  const limited=postedToday();
+  document.getElementById('limitBanner').style.display=limited?'block':'none';
+  document.getElementById('composeBox').className='compose'+(limited?' locked':'');
+}
+function renderTrending(){
+  const cnt={};
+  posts.forEach(p=>tags(p.text).forEach(t=>{cnt[t]=(cnt[t]||0)+1;}));
+  const sorted=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const box=document.getElementById('trendBox');
+  if(!sorted.length){box.style.display='none';return;}
+  box.style.display='block';
+  document.getElementById('tagChips').innerHTML=sorted.map(([t,n])=>`<span class="tag-chip" onclick="filterTag('${t}')">${t}<span class="n"> ${n}</span></span>`).join('');
+}
+function renderStats(){
+  const allTags=new Set(posts.flatMap(p=>tags(p.text)));
+  document.getElementById('sPost').textContent=posts.length;
+  document.getElementById('sTag').textContent=allTags.size;
+  document.getElementById('sVote').textContent=posts.reduce((s,p)=>s+(p.votes||0),0);
+}
+function render(){
+  renderStats(); renderTrending();
+  let list=activeTag?posts.filter(p=>tags(p.text).includes(activeTag)):posts;
+  list=sort==='votes'?[...list].sort((a,b)=>(b.votes||0)-(a.votes||0)):[...list].sort((a,b)=>b.ts-a.ts);
+  const feed=document.getElementById('feed');
+  if(!list.length){ feed.innerHTML=`<div class="empty">${activeTag?activeTag+' için henüz paylaşım yok.':'Henüz paylaşım yok. İlk ses sen ol!'}</div>`; return; }
+  feed.innerHTML=list.map(p=>`
+    <div class="post">
+      <div class="post-top">
+        <div class="avatar" style="${avatarStyle(p.id)}">${initials(p.name)}</div>
+        <div class="post-info">
+          <div class="post-name">${p.name?esc(p.name):'Anonim'}</div>
+          <div class="post-time">${ago(p.ts)}</div>
+        </div>
+      </div>
+      <div class="post-body">${esc(p.text).replace(/#[\wÇçĞğİıÖöŞşÜü]+/gi,m=>`<span class="htag" onclick="filterTag('${m.toLowerCase()}')">${m}</span>`)}</div>
+      <button class="vote-btn ${voted.has(p.id)?'voted':''}" onclick="vote('${p.id}')">▲ ${p.votes||0} destek</button>
+    </div>`).join('');
+}
+async function load(){
+  const {data,error}=await db.from('posts').select('*').order('ts',{ascending:false}).limit(200);
+  if(!error && data) posts=data;
+  render();
+}
+async function submit(){
+  if(postedToday()){toast('Bugün zaten paylaşım yaptın!');return;}
+  const text=document.getElementById('txt').value.trim();
+  if(!text){toast('Bir şeyler yaz.');return;}
+  if(text.length>100){toast('100 karakteri geçemezsin.');return;}
+  if(!tags(text).length){toast('En az bir #hashtag ekle.');return;}
+  const btn=document.getElementById('postBtn');
+  btn.disabled=true;
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  const {error}=await db.from('posts').insert({id,text,name:'',votes:0,ts:Date.now()});
+  if(error){toast('Hata oluştu, tekrar dene.');btn.disabled=false;return;}
+  markPosted();
+  document.getElementById('txt').value='';
+  document.getElementById('charEl').textContent='100';
+  btn.disabled=false;
+  checkLimit();
+  await load();
+  toast('Paylaşıldı! Yarın tekrar sesini duyurabilirsin.');
+}
+async function vote(id){
+  if(voted.has(id)){toast('Zaten destek verdin.');return;}
+  const post=posts.find(p=>p.id===id);
+  if(!post) return;
+  const newVotes=(post.votes||0)+1;
+  const {error}=await db.from('posts').update({votes:newVotes}).eq('id',id);
+  if(error){toast('Hata oluştu.');return;}
+  voted.add(id); saveVoted();
+  post.votes=newVotes;
+  render();
+}
+checkLimit();
+load();
+setInterval(load,15000);
+</script>
+</body>
+</html>
